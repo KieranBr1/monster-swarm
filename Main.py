@@ -1027,8 +1027,10 @@ class Client(Network):
 
     def connect(self):
         self.connection = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # IPv4 and TCP
+        self.connection.settimeout(5)
         try:
             self.connection.connect((self.server_ip, self.port))  # Tries to connect to the server
+            self.connection.settimeout(None)
             self.other_connected = True
             print('Connected to server')  # Debugging
             response = self.receive_data()
@@ -1187,6 +1189,7 @@ class Server(Network):
     def __init__(self, port=5555, buffer=65536):
         super().__init__(port, buffer)
         self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # IPV4 and TCP connection
+        self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.server_socket.bind(('0.0.0.0', self.port))  # Binds to the port 5555 (empty port)
         self.server_socket.listen(1)  # Only one connection
         self.client_address = None
@@ -1195,14 +1198,14 @@ class Server(Network):
         # This stores data on the players
         self.players = {
             1: {'x': map_centre, 'y': map_centre, 'direction': '', 'animation': 'idle', 'flip': False, 'weapon': None,
-                'sword_attacking': False, 'sword_attack_start': 0, 'gun_angle': 0, 'health': 100, 'xp': 100,
+                'sword_attacking': False, 'sword_attack_start': 0, 'gun_angle': 0, 'health': 100, 'xp': 0,
                 'last_shot': 0, 'fire_rate': 200, 'pause_offset': 0, 'max_xp': 100, 'level': 1,
                 'max_health': 100, 'speed': 3, 'xp_multiplier': 1, 'damage': 50,
                 'area_attack_radius': 0, 'last_area_attack': 0, 'revive_token': False,
                 'seeking_attack_on': False, 'last_seeking_attack': 0, 'seeking_attack_cooldown': 3000},
             2: {'x': map_centre + 10, 'y': map_centre, 'direction': '', 'animation': 'idle', 'flip': False,
                 'weapon': None, 'sword_attacking': False, 'sword_attack_start': 0, 'gun_angle': 0, 'health': 100,
-                'xp': 100, 'last_shot': 0, 'fire_rate': 200, 'pause_offset': 0, 'max_xp': 100, 'level': 1,
+                'xp': 0, 'last_shot': 0, 'fire_rate': 200, 'pause_offset': 0, 'max_xp': 100, 'level': 1,
                 'max_health': 100, 'speed': 3, 'xp_multiplier': 1, 'damage': 50,
                 'area_attack_radius': 0, 'last_area_attack': 0, 'revive_token': False,
                 'seeking_attack_on': False, 'last_seeking_attack': 0, 'seeking_attack_cooldown': 3000}
@@ -1341,7 +1344,7 @@ class Server(Network):
             side = randint(1, 4)
             if side == 1:  # Left
                 x = player['x'] - SCREEN_WIDTH // 2 - 100
-                y = player['y'] + randint(-SCREEN_HEIGHT - 100, SCREEN_HEIGHT // 2 + 100)
+                y = player['y'] + randint(-SCREEN_HEIGHT // 2 - 100, SCREEN_HEIGHT // 2 + 100)
             elif side == 2:  # Right
                 x = player['x'] + SCREEN_WIDTH // 2 + 100
                 y = player['y'] + randint(-SCREEN_HEIGHT // 2 - 100, SCREEN_HEIGHT // 2 + 100)
@@ -1455,12 +1458,12 @@ class Server(Network):
                             # Player is facing the enemy
                             if (player['flip'] and player['x'] - enemy['x'] > 0) or (
                                     not player['flip'] and player['x'] - enemy['x'] < 0):
-                                if self.enemies.index(enemy) not in player.get('sword_hit_enemies', []):
+                                if id(enemy) not in player.get('sword_hit_enemies', []):
                                     enemy['health'] -= (player.get('damage', 50) + 25)  # Deals damage
                                     self.damage_numbers.append(
                                         {'x': enemy['x'], 'y': enemy['y'], 'damage': player.get('damage', 50) + 25,
                                          'time': current_time})
-                                    player['sword_hit_enemies'].append(self.enemies.index(enemy))  # Only hits once
+                                    player['sword_hit_enemies'].append(id(enemy))  # Only hits once
                     # Area attack
                     if player.get('area_attack_radius', 0) != 0:
                         if (sqrt((player['x'] - enemy['x']) ** 2 + (player['y'] - enemy['y']) ** 2) < player[
@@ -2196,6 +2199,10 @@ total_pause = 0
 to_menus = False
 score = 0
 fixed_time = False
+client_time = 0
+client_level = 1
+server_time = 0
+server_level = 1
 enemies_killed = 0
 
 while r:
@@ -2589,7 +2596,7 @@ while r:
                     if state and 'players' in state:
                         if network.players[1]['health'] > 0:
                             multiplayer_draw_gun(screen, state['players'][1], camera_offset)
-                        if player2.health > 0:
+                        if network.players[2]['health'] > 0:
                             multiplayer_draw_gun(screen, state['players'][2], camera_offset)
 
                     # Draws the bullets
