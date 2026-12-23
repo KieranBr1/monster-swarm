@@ -48,6 +48,9 @@ One player must select server and the other client. Connect to the server from t
 
 The game uses pickle so only play with people you trust and never expose port 5555 to the internet.
 
+## Limitations
+I wrote this code and made this project a while back and while fun to make, this is quite unmaintainable. Firstly, its one giant file and due to an overreliance on global variables, would be very difficult to split up. Moreover, many functions are very large and could benefit from being split up. The program itself contains many redundancies between single and multiplayer and player1 and player2 so breaking down functions would help to reduce this. Moreover, I made this project in a limited window so it lacks the third weapon and few upgrades I wished to implement. However, this was a significant project and helped me develop the skills and mindset towards future projects and ensures I think of maintenance from day 1 to save it being such a Sisyphean task. Nevertheless, the project is still functional and is quite fun to play. 
+
 ## References 
 Bat image: Caz (2023). Bat by Caz Creates Games [Game asset library]. itch.io. Available at: https://caz-creates-games.itch.io/bat [accessed 8/11/25]
 
